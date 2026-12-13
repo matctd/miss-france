@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api, getToken, setToken, type Candidate, type StateResponse } from '@/lib/client';
 import { CANDIDATE_NAMES } from '@/lib/candidates';
@@ -38,6 +38,15 @@ export default function SalonPage() {
   const [orderRanks, setOrderRanks] = useState<Record<string, string>>({});
   const [orderError, setOrderError] = useState('');
   const [joinPseudo, setJoinPseudo] = useState('');
+  const [savedFlash, setSavedFlash] = useState<'' | 'top' | 'order'>('');
+  const savedFlashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Message d'enregistrement éphémère : réapparaît à chaque validation/modification.
+  function flashSaved(which: 'top' | 'order') {
+    setSavedFlash(which);
+    if (savedFlashTimer.current) clearTimeout(savedFlashTimer.current);
+    savedFlashTimer.current = setTimeout(() => setSavedFlash(''), 4000);
+  }
 
   useEffect(() => {
     setTok(getToken(code));
@@ -118,6 +127,7 @@ export default function SalonPage() {
     setError('');
     try {
       await api(`/api/salons/${code}/picks`, { token, stage, data });
+      flashSaved('top');
       refresh();
     } catch (e) {
       setError((e as Error).message);
@@ -128,6 +138,7 @@ export default function SalonPage() {
     setError('');
     try {
       await api(`/api/salons/${code}/picks`, { token, stage: 'order', data: ordered });
+      flashSaved('order');
       refresh();
     } catch (e) {
       setError((e as Error).message);
@@ -245,7 +256,7 @@ export default function SalonPage() {
         <button className="secondary" onClick={() => randomComplete(max, activePool)}>
           {LABELS.joueur.randomButton}
         </button>
-        {savedTop && (
+        {savedTop && savedFlash === 'top' && (
           <p className="hint" style={{ textAlign: 'center' }}>{LABELS.joueur.savedPicks}</p>
         )}
       </div>
@@ -301,7 +312,7 @@ export default function SalonPage() {
           {savedOrder ? LABELS.joueur.savedOrderButton : LABELS.joueur.validateOrder}
         </button>
         {orderError && <p className="error">{orderError}</p>}
-        {savedOrder && (
+        {savedOrder && savedFlash === 'order' && (
           <p className="hint" style={{ textAlign: 'center' }}>{LABELS.joueur.savedOrder}</p>
         )}
       </div>
