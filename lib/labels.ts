@@ -86,7 +86,7 @@ export const LABELS = {
     backLink: '← Retour au salon',
     joinHint: 'Rejoins d’abord le salon depuis ton lien d’invitation pour pouvoir noter les miss.',
     categories: { beaute: 'Beauté', demarche: 'Démarche', oral: 'Oral' },
-    searchPlaceholder: '🔍 Rechercher une miss (région ou nom)…',
+    searchPlaceholder: '🔍 Rechercher une région…',
     commentPlaceholder: 'Un petit commentaire…',
     saved: '✓ enregistré',
     averagesHint: 'Vote de 1 à 5 étoiles dans chaque catégorie — enregistré dès le clic. Les moyennes des amis seront révélées à la fin de la soirée.',

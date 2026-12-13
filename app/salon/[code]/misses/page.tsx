@@ -142,7 +142,7 @@ export default function MissesPage() {
   const query = norm(search.trim());
   const filtered = (state?.candidates ?? []).filter((c) => {
     if (!query) return true;
-    return norm(c.region).includes(query) || norm(MISSES[c.region]?.name ?? '').includes(query);
+    return norm(c.region).includes(query);
   });
 
   return (
