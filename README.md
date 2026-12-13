@@ -53,7 +53,7 @@ node tests/e2e.mjs  # simulation complète d'une soirée (serveur requis sur :31
 4. L'admin verrouille juste avant l'annonce → les picks se révèlent, les scores tombent en direct
 5. L'admin saisit le top 12 réel au fil des annonces (ajout incrémental, par région dans une liste déroulante), ouvre la fenêtre top 5 (~15-20 min)
 6. L'admin saisit le top 5 réel (l'ordre n'importe pas à cette étape), ouvre la fenêtre classement
-7. Pendant le couronnement, l'admin saisit le classement des 5 finalistes dans l'ordre (gagnante, 1re dauphine, 2e dauphine, puis 3ᵉ et 4ᵉ dauphine — l'ordre officiel des deux dernières n'étant pas annoncé, il est à l'appréciation de l'admin et le score des places 4-5 reste indulgent), puis verrouille et termine la soirée → classement final + stats
+7. Pendant le couronnement, l'admin attribue une place à chaque finaliste dans la console : **chaque position choisie est enregistrée automatiquement** et le **classement des amis se met à jour en direct** au fur et à mesure (la console affiche aussi qui n'a pas encore validé ses pronostics à chaque étape). Puis verrouillage et fin de soirée → classement final (gagnante, 1re dauphine, 2e dauphine, puis 3ᵉ et 4ᵉ dauphine — l'ordre officiel des deux dernières n'étant pas annoncé, il est à l'appréciation de l'admin et le score des places 4-5 reste indulgent), puis verrouille et termine la soirée → classement final + stats
 
 ## Déployer
 
