@@ -26,25 +26,36 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
     return NextResponse.json({ error: 'Miss invalide' }, { status: 400 });
   }
   const category = typeof body?.category === 'string' ? body.category : '';
-  const column = CATEGORIES[category];
-  if (!column) {
-    return NextResponse.json({ error: 'Catégorie invalide' }, { status: 400 });
-  }
+  const column = CATEGORIES[category] ?? null;
+  const hasCategory = column !== null;
   const value = Number(body?.value);
-  if (!Number.isInteger(value) || value < 1 || value > 5) {
+  if (hasCategory && (!Number.isInteger(value) || value < 1 || value > 5)) {
     return NextResponse.json({ error: 'La note doit être un entier de 1 à 5' }, { status: 400 });
   }
+  const comment = body?.comment === undefined ? null : body.comment;
+  if (comment !== null && (typeof comment !== 'string' || comment.trim().length > 300)) {
+    return NextResponse.json({ error: 'Commentaire invalide (300 caractères maximum)' }, { status: 400 });
+  }
+  if (!hasCategory && comment === null) {
+    return NextResponse.json({ error: 'Rien à enregistrer' }, { status: 400 });
+  }
+  const cleanComment = comment === null ? '' : comment.trim();
+  const sets = [
+    ...(hasCategory ? [`${column} = excluded.${column}`] : []),
+    ...(comment !== null ? ['comment = excluded.comment'] : []),
+    "updated_at = datetime('now')",
+  ].join(', ');
   db.prepare(
-    `INSERT INTO votes (salon_id, ami_id, candidate_id, beaute, demarche, oral) VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(salon_id, ami_id, candidate_id)
-     DO UPDATE SET ${column} = excluded.${column}, updated_at = datetime('now')`
+    `INSERT INTO votes (salon_id, ami_id, candidate_id, beaute, demarche, oral, comment) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(salon_id, ami_id, candidate_id) DO UPDATE SET ${sets}`
   ).run(
     salon.id,
     me.id,
     candidateId,
-    category === 'beaute' ? value : 0,
-    category === 'demarche' ? value : 0,
-    category === 'oral' ? value : 0
+    hasCategory && category === 'beaute' ? value : 0,
+    hasCategory && category === 'demarche' ? value : 0,
+    hasCategory && category === 'oral' ? value : 0,
+    cleanComment
   );
   return NextResponse.json({ ok: true });
 }

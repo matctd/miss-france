@@ -57,8 +57,14 @@ function assert(cond, label) {
   assert(vCat.status === 400, 'catégorie inconnue refusée (400)');
   const vCand = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: 99999, category: 'beaute', value: 3 });
   assert(vCand.status === 400, 'candidate inconnue refusée (400)');
+  const vCom = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[1].id, comment: 'Très élégante' });
+  assert(vCom.status === 200, 'commentaire enregistré');
+  await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[1].id, category: 'beaute', value: 3 });
+  const vLong = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[1].id, comment: 'x'.repeat(301) });
+  assert(vLong.status === 400, 'commentaire trop long refusé (400)');
   const stVotes = (await api(`/api/salons/${code}/state?token=${karim.json.token}`)).json;
   assert(stVotes.myVotes && stVotes.myVotes[String(cands[0].id)]?.beaute === 2 && stVotes.myVotes[String(cands[0].id)]?.oral === 5, 'myVotes renvoyé au joueur');
+  assert(stVotes.myVotes[String(cands[1].id)]?.comment === 'Très élégante' && stVotes.myVotes[String(cands[1].id)]?.beaute === 3, 'commentaire conservé après un vote par étoile');
   assert(stVotes.voteAverages === null, 'moyennes des votes masquées avant la fin de la soirée');
 
   await api(`/api/salons/${code}/admin`, { token: admin, action: 'lock' });

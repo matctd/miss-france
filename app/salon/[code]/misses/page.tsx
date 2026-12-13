@@ -13,7 +13,7 @@ type Category = (typeof CATEGORIES)[number];
 type MyVotes = NonNullable<StateResponse['myVotes']>;
 type VoteAverages = NonNullable<StateResponse['voteAverages']>;
 
-const EMPTY_VOTE = { beaute: 0, demarche: 0, oral: 0 };
+const EMPTY_VOTE = { beaute: 0, demarche: 0, oral: 0, comment: '' };
 
 function fmt(n: number): string {
   return n.toFixed(1).replace('.', ',');
@@ -47,6 +47,8 @@ export default function MissesPage() {
   const [votes, setVotes] = useState<MyVotes>({});
   const [savedFlash, setSavedFlash] = useState('');
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [comments, setComments] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setTok(getToken(code));
@@ -60,6 +62,11 @@ export default function MissesPage() {
       const s = await api<StateResponse>(`/api/salons/${code}/state?token=${t}`);
       setState(s);
       setVotes(s.myVotes ?? {});
+      setComments(
+        Object.fromEntries(
+          Object.entries(s.myVotes ?? {}).map(([k, v]) => [k, v.comment ?? ''])
+        )
+      );
     } catch (e) {
       setError((e as Error).message);
     }
@@ -84,6 +91,20 @@ export default function MissesPage() {
     } catch (e) {
       setError((e as Error).message);
       setVotes((v) => ({ ...v, [key]: prev }));
+    }
+  }
+
+  async function saveComment(candidateId: number) {
+    const t = getToken(code);
+    if (!t) return;
+    const key = String(candidateId);
+    const comment = (comments[key] ?? '').trim();
+    setSavedFlash(`${key}:comment`);
+    try {
+      await api(`/api/salons/${code}/votes`, { token: t, candidateId, comment });
+      setTimeout(() => setSavedFlash((cur) => (cur === `${key}:comment` ? '' : cur)), 1500);
+    } catch (e) {
+      setError((e as Error).message);
     }
   }
 
@@ -117,6 +138,13 @@ export default function MissesPage() {
 
   const averages: VoteAverages = state?.voteAverages ?? {};
 
+  const norm = (v: string) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const query = norm(search.trim());
+  const filtered = (state?.candidates ?? []).filter((c) => {
+    if (!query) return true;
+    return norm(c.region).includes(query) || norm(MISSES[c.region]?.name ?? '').includes(query);
+  });
+
   return (
     <main className="container">
       <div className="logo" style={{ fontSize: 20, padding: '16px 0 4px' }}>
@@ -134,8 +162,23 @@ export default function MissesPage() {
 
       {error && <p className="error">{error}</p>}
 
+      <div className="search-wrap misses-search">
+        <input
+          className="search"
+          placeholder={L.searchPlaceholder}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
+      {query && (
+        <p className="hint" style={{ marginTop: 0 }}>
+          {filtered.length} miss{filtered.length > 1 ? 's' : ''} trouvée{filtered.length > 1 ? 's' : ''}
+        </p>
+      )}
+
       <div className="misses-grid">
-        {(state?.candidates ?? []).map((c) => {
+        {filtered.map((c) => {
           const info = MISSES[c.region];
           const my = votes[String(c.id)] ?? { ...EMPTY_VOTE };
           const avg = averages[String(c.id)];
@@ -152,6 +195,18 @@ export default function MissesPage() {
                   <span className="vote-saved">{savedFlash === `${c.id}:${cat}` ? '✓' : ''}</span>
                 </div>
               ))}
+              <input
+                className="comment-input"
+                placeholder={L.commentPlaceholder}
+                value={comments[String(c.id)] ?? ''}
+                maxLength={300}
+                onChange={(e) => setComments((m) => ({ ...m, [String(c.id)]: e.target.value }))}
+                onBlur={() => saveComment(c.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                }}
+              />
+              <span className="comment-saved">{savedFlash === `${c.id}:comment` ? L.saved : ''}</span>
               {avg && (
                 <div className="miss-card-avg">
                   {L.averagesTitle} — {L.categories.beaute} {fmt(avg.beaute)} · {L.categories.demarche}{' '}

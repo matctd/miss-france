@@ -546,13 +546,15 @@ table.scores th:first-child {
 .vote-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 6px;
   width: 100%;
   padding: 2px 0;
 }
 
 .vote-cat {
+  width: 74px;
+  flex: none;
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
@@ -585,8 +587,41 @@ table.scores th:first-child {
 }
 
 .vote-saved {
+  width: 16px;
+  flex: none;
   font-size: 12px;
   font-weight: 700;
+  color: var(--gold);
+}
+
+.misses-search {
+  margin-bottom: 14px;
+}
+
+.comment-input {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.comment-input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.comment-input::placeholder {
+  color: var(--muted);
+}
+
+.comment-saved {
+  height: 14px;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--gold);
 }
 
