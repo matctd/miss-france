@@ -49,6 +49,8 @@ function assert(cond, label) {
   st = (await api(`/api/salons/${code}/state?token=${admin}`)).json;
   assert(st.stage === 'top15_locked', 'top15 verrouillé');
   assert(Object.keys(st.revealedPicks).length === 3, 'picks révélés après verrouillage');
+  assert(st.pending && st.pending.top15.length === 0, 'suivi : tout le monde a validé le top');
+  assert(st.pending.top5.length === 3 && st.pending.order.length === 3, 'suivi : listes d’attente top5 et podium');
 
   const late = await api(`/api/salons/${code}/picks`, { token: karim.json.token, stage: 'top15', data: real12 });
   assert(late.status === 409, 'soumission après verrouillage refusée (409)');
@@ -87,6 +89,12 @@ function assert(cond, label) {
   await api(`/api/salons/${code}/admin`, { token: admin, action: 'lock' });
   const noPodium = await api(`/api/salons/${code}/admin`, { token: admin, action: 'finish' });
   assert(noPodium.status === 409, 'fin de soirée bloquée sans podium saisi');
+  // Saisie progressive : la gagnante seule suffit à compter les points en direct
+  await api(`/api/salons/${code}/admin`, { token: admin, action: 'setResults', stage: 'podium', ids: [real5[0]] });
+  st = (await api(`/api/salons/${code}/state?token=${admin}`)).json;
+  const progressive = Object.fromEntries(st.classement.map((p) => [p.pseudo, p.score.total]));
+  assert(progressive['Léa'] === 81, `points en direct avec podium partiel ${JSON.stringify(progressive)}`);
+
   await api(`/api/salons/${code}/admin`, { token: admin, action: 'setResults', stage: 'podium', ids: real5 });
   await api(`/api/salons/${code}/admin`, { token: admin, action: 'finish' });
   st = (await api(`/api/salons/${code}/state?token=${admin}`)).json;

@@ -82,6 +82,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
     order: picksRows.filter((r) => r.stage === 'order').length,
   };
 
+  // Noms des joueurs n'ayant pas encore validé chaque étape (admin uniquement).
+  const pending: Record<string, string[]> | null = isAdmin
+    ? Object.fromEntries(
+        (['top15', 'top5', 'order'] as const).map((st) => [
+          st,
+          amis
+            .filter((a) => !picksRows.some((r) => r.ami_id === a.id && r.stage === st))
+            .map((a) => a.pseudo),
+        ])
+      )
+    : null;
+
   return NextResponse.json({
     code: salon.code,
     stage,
@@ -89,6 +101,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
     me: me ? { pseudo: me.pseudo, picks: picksByAmi.get(me.id) || {} } : null,
     candidates,
     counts,
+    pending,
     revealedPicks,
     results,
     classement,

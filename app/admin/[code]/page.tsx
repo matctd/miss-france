@@ -94,21 +94,27 @@ export default function AdminPage() {
   const top15Pool = state.candidates;
   const top5Pool = state.candidates.filter((c) => top15.includes(String(c.id)));
 
+  function medal(rank: number): string {
+    return rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`;
+  }
+
   function regionsOf(ids: string[]): string {
     return ids.map((id) => byId.get(id)?.region ?? '?').join(', ');
   }
 
-  async function savePodium() {
-    const assigned = top5.map((id) => podiumRanks[id]).filter(Boolean);
-    if (assigned.length !== 5 || new Set(assigned).size !== assigned.length) {
+  // Sauvegarde automatique : à chaque position choisie, le podium (même partiel)
+  // est enregistré et le classement des amis recalcule les points en direct.
+  async function autoSavePodium(ranks: Record<string, string>) {
+    const assigned = top5.filter((cid) => ranks[cid]);
+    if (assigned.length === 0) return;
+    const values = assigned.map((cid) => ranks[cid]);
+    if (new Set(values).size !== values.length) {
       setPodiumError(LABELS.admin.podiumDuplicateError);
       return;
     }
     setPodiumError('');
-    const ordered = top5
-      .filter((id) => podiumRanks[id])
-      .sort((a, b) => Number(podiumRanks[a]) - Number(podiumRanks[b]));
-    await act({ action: 'setResults', stage: 'podium', ids: ordered }, LABELS.admin.resultsSaved('Podium'), 'results-podium');
+    const ordered = assigned.sort((a, b) => Number(ranks[a]) - Number(ranks[b]));
+    await act({ action: 'setResults', stage: 'podium', ids: ordered }, LABELS.admin.podiumAutoSaved(assigned.length), 'results-podium');
   }
 
   function ResultsBlock({
@@ -241,6 +247,59 @@ export default function AdminPage() {
         {stage === 'done' && <p className="success">{LABELS.admin.doneText}</p>}
       </div>
 
+      {state.pending && (
+        <div className="card">
+          <h2>{LABELS.admin.pendingTitle}</h2>
+          {([['top15', LABELS.admin.top15Name], ['top5', 'Top 5'], ['order', 'Podium']] as const).map(([key, name]) => {
+            const waiting = state.pending![key];
+            const done = state.counts[key];
+            const total = state.counts.players;
+            return (
+              <div className="order-row" key={key}>
+                <span className="names">{name}</span>
+                <span className="hint">
+                  ✅ {done}/{total} validés —{' '}
+                  {waiting.length === 0 ? LABELS.admin.pendingAll : `${LABELS.admin.pendingWaiting} ${waiting.join(', ')}`}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {stage.startsWith('final') && state.classement.length > 0 && (
+        <div className="card">
+          <h2>{LABELS.admin.liveTitle}</h2>
+          <p className="hint">{LABELS.admin.liveHint}</p>
+          <table className="scores">
+            <thead>
+              <tr>
+                <th />
+                <th>{LABELS.joueur.scoresHead.player}</th>
+                <th>{LABELS.joueur.scoresHead.top15}</th>
+                <th>{LABELS.joueur.scoresHead.top5}</th>
+                <th>{LABELS.joueur.scoresHead.order}</th>
+                <th>{LABELS.joueur.scoresHead.total}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {state.classement.map((p) => (
+                <tr key={p.pseudo} style={p.pseudo === state.me?.pseudo ? { color: 'var(--gold)' } : undefined}>
+                  <td>{medal(p.rank)}</td>
+                  <td>{p.pseudo}</td>
+                  <td>{p.score.top15}</td>
+                  <td>{p.score.top5}</td>
+                  <td>{p.score.order}</td>
+                  <td>
+                    <strong>{p.score.total}</strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <div className="card">
         <h2>{LABELS.admin.resultsTitle}</h2>
 
@@ -283,12 +342,11 @@ export default function AdminPage() {
                   value={podiumRanks[id] ?? ''}
                   onChange={(e) => {
                     const val = e.target.value;
-                    setPodiumRanks((prev) => {
-                      const next = { ...prev };
-                      if (val) next[id] = val;
-                      else delete next[id];
-                      return next;
-                    });
+                    const next = { ...podiumRanks };
+                    if (val) next[id] = val;
+                    else delete next[id];
+                    setPodiumRanks(next);
+                    autoSavePodium(next);
                   }}
                 >
                   <option value="">{LABELS.admin.podiumChoosePosition}</option>
@@ -300,9 +358,6 @@ export default function AdminPage() {
                 </select>
               </div>
             ))}
-            <button onClick={savePodium} disabled={top5.filter((cid) => podiumRanks[cid]).length !== 5}>
-              {LABELS.admin.podiumSave}
-            </button>
             {podiumError && <p className="error">{podiumError}</p>}
             {infos['results-podium'] && <p className="success">{infos['results-podium']}</p>}
             <button

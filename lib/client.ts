@@ -5,6 +5,7 @@ export type StateResponse = {
   me: { pseudo: string; picks: Record<string, string[]> } | null;
   candidates: { id: number; region: string }[];
   counts: { players: number; top15: number; top5: number; order: number };
+  pending?: { top15: string[]; top5: string[]; order: string[] } | null;
   revealedPicks: Record<string, Record<string, string[]>>;
   results: Record<string, string[]>;
   classement: {
