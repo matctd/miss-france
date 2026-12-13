@@ -25,7 +25,7 @@ Le barème complet est centralisé dans [`lib/rules.ts`](lib/rules.ts).
 
 ## Page « Les Miss » et votes par étoiles
 
-Depuis l'écran joueur (lien « 👑 Les Miss » sous le titre), chacun retrouve les 31 candidates avec leur **région, prénom, nom, âge et taille** (source : Wikipédia « Miss France 2027 ») et peut les noter de **1 à 5 étoiles** dans trois catégories : **beauté, démarche et oral**. Chaque clic est enregistré immédiatement (modifiable à volonté). Les moyennes des amis ne sont **révélées qu'à la fin de la soirée** (`stage === 'done'`) pour ne pas influencer les pronostics pendant le direct.
+Depuis l'écran joueur (lien « 👑 Les Miss » sous le titre), chacun retrouve les 31 candidates avec leur **région, prénom, nom, âge et taille** (source : Wikipédia « Miss France 2027 ») et peut les noter de **1 à 5 étoiles** dans trois catégories : **beauté, démarche et oral**, avec un **petit commentaire** libre par miss et une **recherche** (région ou nom) en haut de page. Chaque clic est enregistré immédiatement (modifiable à volonté). Les moyennes des amis ne sont **révélées qu'à la fin de la soirée** (`stage === 'done'`) pour ne pas influencer les pronostics pendant le direct.
 
 ## Photos des candidates
 

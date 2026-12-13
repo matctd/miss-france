@@ -54,10 +54,18 @@ CREATE TABLE IF NOT EXISTS votes (
   beaute INTEGER NOT NULL DEFAULT 0,
   demarche INTEGER NOT NULL DEFAULT 0,
   oral INTEGER NOT NULL DEFAULT 0,
+  comment TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (salon_id, ami_id, candidate_id)
 );
 `);
+
+// Migration légère : la colonne commentaire a été ajoutée après-coup,
+// on la crée sur les bases existantes (les nouvelles la contiennent déjà).
+const voteColumns = db.prepare('PRAGMA table_info(votes)').all() as { name: string }[];
+if (!voteColumns.some((c) => c.name === 'comment')) {
+  db.prepare("ALTER TABLE votes ADD COLUMN comment TEXT NOT NULL DEFAULT ''").run();
+}
 
 export type SalonRow = {
   id: number;
