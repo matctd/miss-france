@@ -336,6 +336,10 @@ export default function SalonPage() {
         >
           {LABELS.joueur.rules.detailLink}
         </a>
+        <span className="rules-sep">·</span>
+        <a className="link" href={`/salon/${code}/misses`}>
+          {LABELS.misses.link}
+        </a>
       </div>
 
       {showRules && <RulesOverlay onClose={() => setShowRules(false)} />}

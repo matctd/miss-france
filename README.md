@@ -23,6 +23,10 @@ Le barème complet est centralisé dans [`lib/rules.ts`](lib/rules.ts).
 
 > **Astuce** : la taille de la 1ʳᵉ étape est paramétrable — pour changer la taille du top (ex. repasser à un top 15), il suffit de changer `size: 12` dans `RULES.top15` ([`lib/rules.ts`](lib/rules.ts)). Le maximum de points, les écrans joueur/admin et les vérifications serveur suivent automatiquement.
 
+## Page « Les Miss » et votes par étoiles
+
+Depuis l'écran joueur (lien « 👑 Les Miss » sous le titre), chacun retrouve les 31 candidates avec leur **région, prénom, nom, âge et taille** (source : Wikipédia « Miss France 2027 ») et peut les noter de **1 à 5 étoiles** dans trois catégories : **beauté, démarche et oral**. Chaque clic est enregistré immédiatement (modifiable à volonté). Les moyennes des amis ne sont **révélées qu'à la fin de la soirée** (`stage === 'done'`) pour ne pas influencer les pronostics pendant le direct.
+
 ## Photos des candidates
 
 Les portraits officiels des 31 candidates sont affichés au-dessus de leur nom de région (grille de sélection et podium), et celui de la miss élue dans l'encart final — avec son **prénom et nom** (source : tableau des candidatures de la page Wikipédia « Miss France 2027 »). Ces images sont **sous droits** (crédit : B. Decoin / Sipa / TF1) : [`lib/photos.ts`](lib/photos.ts) ne stocke que des **liens** vers les photos telles que publiées par 20 Minutes — aucun fichier image n'est embarqué dans ce dépôt. L'usage est réservé au cercle privé des joueurs du salon. En cas d'indisponibilité d'une photo, un repli discret (initiale de la région) s'affiche.
