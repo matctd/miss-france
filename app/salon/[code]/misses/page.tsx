@@ -162,13 +162,24 @@ export default function MissesPage() {
 
       {error && <p className="error">{error}</p>}
 
-      <div className="search-wrap misses-search">
+      <div className="search-wrap">
         <input
           className="search"
-          placeholder={L.searchPlaceholder}
+          type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          placeholder={L.searchPlaceholder}
         />
+        {search && (
+          <button
+            type="button"
+            className="search-clear"
+            onClick={() => setSearch('')}
+            aria-label="Effacer la recherche"
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       {query && (
