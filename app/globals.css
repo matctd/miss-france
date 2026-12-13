@@ -555,6 +555,7 @@ table.scores th:first-child {
 .vote-cat {
   width: 74px;
   flex: none;
+  text-align: left;
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
@@ -592,10 +593,6 @@ table.scores th:first-child {
   font-size: 12px;
   font-weight: 700;
   color: var(--gold);
-}
-
-.misses-search {
-  margin-bottom: 14px;
 }
 
 .comment-input {
