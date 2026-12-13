@@ -6,6 +6,8 @@ export type StateResponse = {
   candidates: { id: number; region: string }[];
   counts: { players: number; top15: number; top5: number; order: number };
   pending?: { top15: string[]; top5: string[]; order: string[] } | null;
+  myVotes: Record<string, { beaute: number; demarche: number; oral: number }> | null;
+  voteAverages: Record<string, { beaute: number; demarche: number; oral: number; votes: number }> | null;
   revealedPicks: Record<string, Record<string, string[]>>;
   results: Record<string, string[]>;
   classement: {

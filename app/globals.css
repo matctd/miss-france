@@ -500,6 +500,102 @@ table.scores th:first-child {
   opacity: 0.85;
 }
 
+.rules-sep {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.misses-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.miss-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.miss-card .miss-photo {
+  margin-bottom: 4px;
+}
+
+.miss-card-region {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--gold);
+}
+
+.miss-card-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.miss-card-meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.vote-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 0;
+}
+
+.vote-cat {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.star-btn {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--border);
+  cursor: pointer;
+}
+
+.star-btn.on {
+  color: var(--gold-2);
+}
+
+.star-btn:hover {
+  transform: scale(1.15);
+}
+
+.vote-saved {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.miss-card-avg {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
 .rules-bar {
   display: flex;
   align-items: center;

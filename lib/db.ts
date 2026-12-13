@@ -47,6 +47,16 @@ CREATE TABLE IF NOT EXISTS resultats (
   data TEXT NOT NULL,
   PRIMARY KEY (salon_id, stage)
 );
+CREATE TABLE IF NOT EXISTS votes (
+  salon_id INTEGER NOT NULL REFERENCES salons(id),
+  ami_id INTEGER NOT NULL REFERENCES amis(id),
+  candidate_id INTEGER NOT NULL REFERENCES candidates(id),
+  beaute INTEGER NOT NULL DEFAULT 0,
+  demarche INTEGER NOT NULL DEFAULT 0,
+  oral INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (salon_id, ami_id, candidate_id)
+);
 `);
 
 export type SalonRow = {

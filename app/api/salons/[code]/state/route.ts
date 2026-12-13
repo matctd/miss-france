@@ -94,6 +94,42 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
       )
     : null;
 
+  // Votes par étoiles (page « Les Miss ») : mes notes, et les moyennes des amis
+  // ne sont révélées qu'à la fin de la soirée (stage === 'done').
+  const myVotes: Record<string, { beaute: number; demarche: number; oral: number }> = {};
+  if (me) {
+    const myRows = db
+      .prepare('SELECT candidate_id, beaute, demarche, oral FROM votes WHERE salon_id = ? AND ami_id = ?')
+      .all(salon.id, me.id) as any[];
+    for (const row of myRows) {
+      myVotes[String(row.candidate_id)] = { beaute: row.beaute, demarche: row.demarche, oral: row.oral };
+    }
+  }
+
+  let voteAverages: Record<string, { beaute: number; demarche: number; oral: number; votes: number }> | null = null;
+  if (stage === 'done') {
+    voteAverages = {};
+    const avgRows = db
+      .prepare(
+        `SELECT candidate_id,
+                AVG(CASE WHEN beaute > 0 THEN beaute END) AS beaute,
+                AVG(CASE WHEN demarche > 0 THEN demarche END) AS demarche,
+                AVG(CASE WHEN oral > 0 THEN oral END) AS oral,
+                COUNT(*) AS votes
+         FROM votes WHERE salon_id = ? GROUP BY candidate_id`
+      )
+      .all(salon.id) as any[];
+    const round1 = (v: number | null) => (v == null ? 0 : Math.round(v * 10) / 10);
+    for (const row of avgRows) {
+      voteAverages[String(row.candidate_id)] = {
+        beaute: round1(row.beaute),
+        demarche: round1(row.demarche),
+        oral: round1(row.oral),
+        votes: row.votes,
+      };
+    }
+  }
+
   return NextResponse.json({
     code: salon.code,
     stage,
@@ -102,6 +138,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
     candidates,
     counts,
     pending,
+    myVotes,
+    voteAverages,
     revealedPicks,
     results,
     classement,

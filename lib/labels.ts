@@ -80,6 +80,16 @@ export const LABELS = {
       maxBadge: `${RULES.maxTotal} points maxi`,
     },
   },
+  misses: {
+    link: '👑 Les Miss',
+    title: '👑 Les Miss — Miss France 2027',
+    backLink: '← Retour au salon',
+    joinHint: 'Rejoins d’abord le salon depuis ton lien d’invitation pour pouvoir noter les miss.',
+    categories: { beaute: 'Beauté', demarche: 'Démarche', oral: 'Oral' },
+    averagesHint: 'Vote de 1 à 5 étoiles dans chaque catégorie — enregistré dès le clic. Les moyennes des amis seront révélées à la fin de la soirée.',
+    averagesTitle: 'Moyennes des amis',
+    votesCount: (n: number) => `${n} vote${n > 1 ? 's' : ''}`,
+  },
   admin: {
     title: '🎛️ Console admin',
     loading: 'Chargement…',

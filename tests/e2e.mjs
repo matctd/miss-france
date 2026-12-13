@@ -45,6 +45,22 @@ function assert(cond, label) {
   const bad = await api(`/api/salons/${code}/picks`, { token: admin, stage: 'top15', data: ['x'] });
   assert(bad.status === 400, 'picks invalides refusés (400)');
 
+  // Votes par étoiles (page Les Miss)
+  const v1 = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[0].id, category: 'beaute', value: 4 });
+  assert(v1.status === 200, 'vote beauté enregistré');
+  await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[0].id, category: 'oral', value: 5 });
+  const vUp = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[0].id, category: 'beaute', value: 2 });
+  assert(vUp.status === 200, 'vote beauté modifié (upsert)');
+  const vBad = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[0].id, category: 'beaute', value: 9 });
+  assert(vBad.status === 400, 'note hors 1-5 refusée (400)');
+  const vCat = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[0].id, category: 'charme', value: 3 });
+  assert(vCat.status === 400, 'catégorie inconnue refusée (400)');
+  const vCand = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: 99999, category: 'beaute', value: 3 });
+  assert(vCand.status === 400, 'candidate inconnue refusée (400)');
+  const stVotes = (await api(`/api/salons/${code}/state?token=${karim.json.token}`)).json;
+  assert(stVotes.myVotes && stVotes.myVotes[String(cands[0].id)]?.beaute === 2 && stVotes.myVotes[String(cands[0].id)]?.oral === 5, 'myVotes renvoyé au joueur');
+  assert(stVotes.voteAverages === null, 'moyennes des votes masquées avant la fin de la soirée');
+
   await api(`/api/salons/${code}/admin`, { token: admin, action: 'lock' });
   st = (await api(`/api/salons/${code}/state?token=${admin}`)).json;
   assert(st.stage === 'top15_locked', 'top15 verrouillé');
@@ -103,6 +119,12 @@ function assert(cond, label) {
   // Attendu : Léa 30+30+36=96 | Karim 24+24+11=59 | Sofia 18+0+5=23
   const rank = st.classement.map((p) => `${p.pseudo}:${p.score.total}`);
   assert(rank[0] === 'Léa:96' && rank[1] === 'Karim:59' && rank[2] === 'Sofia:23', `classement final ${rank.join(' | ')}`);
+
+  // Moyennes des votes révélées à la fin de la soirée
+  await api(`/api/salons/${code}/votes`, { token: admin, candidateId: cands[0].id, category: 'beaute', value: 4 });
+  st = (await api(`/api/salons/${code}/state?token=${admin}`)).json;
+  const avg0 = st.voteAverages && st.voteAverages[String(cands[0].id)];
+  assert(avg0 && avg0.beaute === 3 && avg0.oral === 5 && avg0.votes === 2, `moyennes révélées à la fin ${JSON.stringify(avg0)}`);
 
   console.log('\n🎉 Simulation complète réussie — ' + rank.join(' | '));
 })().catch((e) => {
