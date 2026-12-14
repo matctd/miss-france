@@ -96,10 +96,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
 
   // Votes par étoiles (page « Les Miss ») : mes notes, et les moyennes des amis
   // ne sont révélées qu'à la fin de la soirée (stage === 'done').
-  const myVotes: Record<string, { beaute: number; demarche: number; oral: number; comment: string }> = {};
+  const myVotes: Record<
+    string,
+    { beaute: number; demarche: number; oral: number; comment: string; favorite: number }
+  > = {};
   if (me) {
     const myRows = db
-      .prepare('SELECT candidate_id, beaute, demarche, oral, comment FROM votes WHERE salon_id = ? AND ami_id = ?')
+      .prepare('SELECT candidate_id, beaute, demarche, oral, comment, favorite FROM votes WHERE salon_id = ? AND ami_id = ?')
       .all(salon.id, me.id) as any[];
     for (const row of myRows) {
       myVotes[String(row.candidate_id)] = {
@@ -107,6 +110,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
         demarche: row.demarche,
         oral: row.oral,
         comment: row.comment ?? '',
+        favorite: row.favorite ?? 0,
       };
     }
   }
@@ -120,7 +124,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
                 AVG(CASE WHEN beaute > 0 THEN beaute END) AS beaute,
                 AVG(CASE WHEN demarche > 0 THEN demarche END) AS demarche,
                 AVG(CASE WHEN oral > 0 THEN oral END) AS oral,
-                COUNT(*) AS votes
+                COUNT(CASE WHEN beaute > 0 OR demarche > 0 OR oral > 0 THEN 1 END) AS votes
          FROM votes WHERE salon_id = ? GROUP BY candidate_id`
       )
       .all(salon.id) as any[];

@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api, getToken, type StateResponse } from '@/lib/client';
-import { MISSES } from '@/lib/misses';
+import { FAVORITE_LIMIT, MISSES } from '@/lib/misses';
 import { LABELS } from '@/lib/labels';
 import { MissPhoto } from '@/app/_components/MissPhoto';
 import { Footer } from '@/app/_components/Footer';
@@ -13,7 +13,7 @@ type Category = (typeof CATEGORIES)[number];
 type MyVotes = NonNullable<StateResponse['myVotes']>;
 type VoteAverages = NonNullable<StateResponse['voteAverages']>;
 
-const EMPTY_VOTE = { beaute: 0, demarche: 0, oral: 0, comment: '' };
+const EMPTY_VOTE = { beaute: 0, demarche: 0, oral: 0, comment: '', favorite: 0 };
 
 function fmt(n: number): string {
   return n.toFixed(1).replace('.', ',');
@@ -37,6 +37,59 @@ function Stars({ value, onPick }: { value: number; onPick: (n: number) => void }
   );
 }
 
+/**
+ * Zone de commentaire à agrandissement automatique :
+ * la hauteur suit le texte (y compris au chargement d'un commentaire enregistré).
+ * Entrée = enregistrer ; Maj+Entrée = retour à la ligne.
+ */
+function CommentBox({
+  value,
+  placeholder,
+  saved,
+  onChange,
+  onSave,
+  onEdit,
+}: {
+  value: string;
+  placeholder: string;
+  saved: boolean;
+  onChange: (v: string) => void;
+  onSave: () => void;
+  onEdit: () => void;
+}) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+  return (
+    <>
+      <textarea
+        ref={ref}
+        className="comment-input"
+        placeholder={placeholder}
+        value={value}
+        maxLength={300}
+        rows={1}
+        onChange={(e) => {
+          onEdit();
+          onChange(e.target.value);
+        }}
+        onBlur={onSave}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            (e.target as HTMLTextAreaElement).blur();
+          }
+        }}
+      />
+      <span className="comment-saved">{saved ? LABELS.misses.saved : ''}</span>
+    </>
+  );
+}
+
 export default function MissesPage() {
   const params = useParams<{ code: string }>();
   const code = (params.code || '').toUpperCase();
@@ -49,6 +102,7 @@ export default function MissesPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [comments, setComments] = useState<Record<string, string>>({});
+  const dirtyComments = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setTok(getToken(code));
@@ -62,11 +116,17 @@ export default function MissesPage() {
       const s = await api<StateResponse>(`/api/salons/${code}/state?token=${t}`);
       setState(s);
       setVotes(s.myVotes ?? {});
-      setComments(
-        Object.fromEntries(
-          Object.entries(s.myVotes ?? {}).map(([k, v]) => [k, v.comment ?? ''])
-        )
+      const serverComments = Object.fromEntries(
+        Object.entries(s.myVotes ?? {}).map(([k, v]) => [k, v.comment ?? ''])
       );
+      setComments((prev) => {
+        const next = { ...serverComments };
+        // Ne pas écraser un commentaire en cours de frappe (pas encore enregistré).
+        for (const k of dirtyComments.current) {
+          if (prev[k] !== undefined) next[k] = prev[k];
+        }
+        return next;
+      });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -75,6 +135,8 @@ export default function MissesPage() {
   useEffect(() => {
     if (!checkedToken) return;
     refresh();
+    const id = setInterval(refresh, 4000);
+    return () => clearInterval(id);
   }, [checkedToken, refresh]);
 
   async function vote(candidateId: number, category: Category, value: number) {
@@ -94,6 +156,33 @@ export default function MissesPage() {
     }
   }
 
+  function favCount(): number {
+    return Object.values(votes).filter((v) => v.favorite === 1).length;
+  }
+
+  async function toggleFavorite(candidateId: number) {
+    const t = getToken(code);
+    if (!t) return;
+    const key = String(candidateId);
+    const next = votes[key]?.favorite !== 1;
+    if (next && favCount() >= FAVORITE_LIMIT) {
+      setError(LABELS.misses.favoritesLimit);
+      return;
+    }
+    setError('');
+    const snapshot = votes;
+    setVotes((v) => ({
+      ...v,
+      [key]: { ...(v[key] ?? { ...EMPTY_VOTE }), favorite: next ? 1 : 0 },
+    }));
+    try {
+      await api(`/api/salons/${code}/votes`, { token: t, candidateId, favorite: next });
+    } catch (e) {
+      setError((e as Error).message);
+      setVotes(snapshot);
+    }
+  }
+
   async function saveComment(candidateId: number) {
     const t = getToken(code);
     if (!t) return;
@@ -102,6 +191,7 @@ export default function MissesPage() {
     setSavedFlash(`${key}:comment`);
     try {
       await api(`/api/salons/${code}/votes`, { token: t, candidateId, comment });
+      dirtyComments.current.delete(key);
       setTimeout(() => setSavedFlash((cur) => (cur === `${key}:comment` ? '' : cur)), 1500);
     } catch (e) {
       setError((e as Error).message);
@@ -138,6 +228,19 @@ export default function MissesPage() {
 
   const averages: VoteAverages = state?.voteAverages ?? {};
 
+  // Grisage basé sur les tops validés côté admin (résultats réels, visibles de tous) :
+  // dès que le top 12 est saisi, seules les cartes du top 12 restent normales ;
+  // dès que le top 5 est saisi, seules les cartes du top 5 restent normales.
+  const liveResults = state?.results ?? {};
+  const realTop15: string[] = liveResults.top15 ?? [];
+  const realTop5: string[] = liveResults.top5 ?? [];
+  const dimmed = (id: number) => {
+    const idStr = String(id);
+    if (realTop5.length > 0) return !realTop5.includes(idStr);
+    if (realTop15.length > 0) return !realTop15.includes(idStr);
+    return false;
+  };
+
   const norm = (v: string) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const query = norm(search.trim());
   const filtered = (state?.candidates ?? []).filter((c) => {
@@ -153,6 +256,10 @@ export default function MissesPage() {
       <div className="card">
         <h2>{L.title}</h2>
         <p className="hint">{L.averagesHint}</p>
+        <p className="hint" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <span>{L.favoritesHint}</span>
+          <strong style={{ color: 'var(--gold)', whiteSpace: 'nowrap' }}>{L.favoritesCount(favCount())}</strong>
+        </p>
         <p style={{ textAlign: 'center', marginTop: 8 }}>
           <a className="link" href={`/salon/${code}`}>
             {L.backLink}
@@ -194,11 +301,18 @@ export default function MissesPage() {
           const my = votes[String(c.id)] ?? { ...EMPTY_VOTE };
           const avg = averages[String(c.id)];
           return (
-            <div className="card miss-card" key={c.id}>
+            <div className={'card miss-card' + (dimmed(c.id) ? ' dimmed' : '')} key={c.id}>
               <MissPhoto region={c.region} size={96} />
               <div className="miss-card-region">{c.region}</div>
               <div className="miss-card-name">{info?.name ?? c.region}</div>
               <div className="miss-card-meta">{info ? `${info.age} ans · ${info.height}` : ''}</div>
+              <button
+                type="button"
+                className={'fav-toggle' + ((votes[String(c.id)]?.favorite === 1) ? ' on' : '')}
+                onClick={() => toggleFavorite(c.id)}
+              >
+                {votes[String(c.id)]?.favorite === 1 ? '★' : '☆'} {L.favoriteToggle}
+              </button>
               {CATEGORIES.map((cat) => (
                 <div className="vote-row" key={cat}>
                   <span className="vote-cat">{L.categories[cat]}</span>
@@ -206,18 +320,14 @@ export default function MissesPage() {
                   <span className="vote-saved">{savedFlash === `${c.id}:${cat}` ? '✓' : ''}</span>
                 </div>
               ))}
-              <input
-                className="comment-input"
-                placeholder={L.commentPlaceholder}
+              <CommentBox
                 value={comments[String(c.id)] ?? ''}
-                maxLength={300}
-                onChange={(e) => setComments((m) => ({ ...m, [String(c.id)]: e.target.value }))}
-                onBlur={() => saveComment(c.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                }}
+                placeholder={L.commentPlaceholder}
+                saved={savedFlash === `${c.id}:comment`}
+                onChange={(v) => setComments((m) => ({ ...m, [String(c.id)]: v }))}
+                onSave={() => saveComment(c.id)}
+                onEdit={() => dirtyComments.current.add(String(c.id))}
               />
-              <span className="comment-saved">{savedFlash === `${c.id}:comment` ? L.saved : ''}</span>
               {avg && (
                 <div className="miss-card-avg">
                   {L.averagesTitle} — {L.categories.beaute} {fmt(avg.beaute)} · {L.categories.demarche}{' '}

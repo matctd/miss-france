@@ -62,9 +62,20 @@ function assert(cond, label) {
   await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[1].id, category: 'beaute', value: 3 });
   const vLong = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[1].id, comment: 'x'.repeat(301) });
   assert(vLong.status === 400, 'commentaire trop long refusé (400)');
+  // Coche favorite (maximum 3)
+  for (const c of [cands[2], cands[3], cands[4]]) {
+    const f = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: c.id, favorite: true });
+    assert(f.status === 200, 'favorite cochée');
+  }
+  const f4 = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[5].id, favorite: true });
+  assert(f4.status === 400, '4e favorite refusée (400)');
+  await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[2].id, favorite: false });
+  const f4b = await api(`/api/salons/${code}/votes`, { token: karim.json.token, candidateId: cands[5].id, favorite: true });
+  assert(f4b.status === 200, 'favorite possible après décochage');
   const stVotes = (await api(`/api/salons/${code}/state?token=${karim.json.token}`)).json;
   assert(stVotes.myVotes && stVotes.myVotes[String(cands[0].id)]?.beaute === 2 && stVotes.myVotes[String(cands[0].id)]?.oral === 5, 'myVotes renvoyé au joueur');
   assert(stVotes.myVotes[String(cands[1].id)]?.comment === 'Très élégante' && stVotes.myVotes[String(cands[1].id)]?.beaute === 3, 'commentaire conservé après un vote par étoile');
+  assert(stVotes.myVotes[String(cands[3].id)]?.favorite === 1 && stVotes.myVotes[String(cands[2].id)]?.favorite === 0, 'coches favorite renvoyées dans myVotes');
   assert(stVotes.voteAverages === null, 'moyennes des votes masquées avant la fin de la soirée');
 
   await api(`/api/salons/${code}/admin`, { token: admin, action: 'lock' });

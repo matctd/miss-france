@@ -189,6 +189,12 @@ export default function SalonPage() {
   const filtered = state.candidates.filter((c) => c.region.toLowerCase().includes(search.toLowerCase()));
   const savedTop = Boolean(state.me.picks[stage === 'top15_open' ? 'top15' : 'top5']);
   const savedOrder = Boolean(state.me.picks.order);
+  const favIds = new Set(
+    Object.entries(state.myVotes ?? {})
+      .filter(([, v]) => v.favorite === 1)
+      .map(([id]) => id)
+  );
+  const star = (id: string | number) => (favIds.has(String(id)) ? '⭐ ' : '');
 
   let body: React.ReactNode = null;
 
@@ -237,7 +243,7 @@ export default function SalonPage() {
               onClick={() => toggle(c.id, max)}
             >
               <MissPhoto region={c.region} />
-              <span>{c.region}</span>
+              <span>{star(c.id)}{c.region}</span>
             </div>
           ))}
         </div>
@@ -274,7 +280,7 @@ export default function SalonPage() {
           return (
             <div className="order-row" key={c}>
               <MissPhoto region={cand ? cand.region : c} size={36} />
-              <span className="names">{cand ? cand.region : c}</span>
+              <span className="names">{star(c)}{cand ? cand.region : c}</span>
               <select
                 value={orderRanks[c] ?? ''}
                 onChange={(e) => {
@@ -349,17 +355,15 @@ export default function SalonPage() {
         </a>
       </div>
 
-      <p style={{ textAlign: 'center', marginTop: 8, marginBottom: 0 }}>
-        <button
-          type="button"
-          className="small"
-          onClick={() => {
-            window.location.href = `/salon/${code}/misses`;
-          }}
-        >
-          {LABELS.misses.link}
-        </button>
-      </p>
+      <button
+        type="button"
+        style={{ marginTop: 8 }}
+        onClick={() => {
+          window.location.href = `/salon/${code}/misses`;
+        }}
+      >
+        {LABELS.misses.link}
+      </button>
 
       {showRules && <RulesOverlay onClose={() => setShowRules(false)} />}
 

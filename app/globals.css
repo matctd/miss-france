@@ -595,11 +595,48 @@ table.scores th:first-child {
   color: var(--gold);
 }
 
+.miss-card.dimmed {
+  opacity: 0.4;
+  filter: grayscale(0.85);
+}
+
+.miss-card.dimmed .miss-photo,
+.miss-card.dimmed .miss-card-name {
+  opacity: 0.85;
+}
+
+.fav-toggle {
+  margin: 6px 0 0;
+  padding: 5px 12px;
+  width: auto;
+  font-size: 12px;
+  background: var(--panel-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.fav-toggle.on {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: #f7e8d2;
+  font-weight: 700;
+}
+
+.fav-toggle:hover {
+  border-color: var(--gold);
+}
+
 .comment-input {
   width: 100%;
   margin-top: 8px;
   padding: 8px 10px;
   font-size: 13px;
+  line-height: 1.4;
+  min-height: 34px;
+  resize: none;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--panel-2);
