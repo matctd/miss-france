@@ -228,11 +228,18 @@ export default function MissesPage() {
 
   const averages: VoteAverages = state?.voteAverages ?? {};
 
-  // Pendant le top 12 / top 5, les miss non retenues dans mes pronostics sont grisées.
-  const liveStage = state?.stage ?? '';
-  const liveKey = liveStage.startsWith('top15') ? 'top15' : liveStage.startsWith('top5') ? 'top5' : '';
-  const livePicks: string[] = liveKey ? ((state?.me?.picks as Record<string, string[]> | undefined)?.[liveKey] ?? []) : [];
-  const dimmed = (id: number) => livePicks.length > 0 && !livePicks.includes(String(id));
+  // Grisage basé sur les tops validés côté admin (résultats réels, visibles de tous) :
+  // dès que le top 12 est saisi, seules les cartes du top 12 restent normales ;
+  // dès que le top 5 est saisi, seules les cartes du top 5 restent normales.
+  const liveResults = state?.results ?? {};
+  const realTop15: string[] = liveResults.top15 ?? [];
+  const realTop5: string[] = liveResults.top5 ?? [];
+  const dimmed = (id: number) => {
+    const idStr = String(id);
+    if (realTop5.length > 0) return !realTop5.includes(idStr);
+    if (realTop15.length > 0) return !realTop15.includes(idStr);
+    return false;
+  };
 
   const norm = (v: string) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const query = norm(search.trim());
