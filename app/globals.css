@@ -595,16 +595,6 @@ table.scores th:first-child {
   color: var(--gold);
 }
 
-.miss-card.dimmed {
-  opacity: 0.4;
-  filter: grayscale(0.85);
-}
-
-.miss-card.dimmed .miss-photo,
-.miss-card.dimmed .miss-card-name {
-  opacity: 0.85;
-}
-
 .fav-toggle {
   margin: 6px 0 0;
   padding: 5px 12px;

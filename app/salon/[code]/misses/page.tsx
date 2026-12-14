@@ -228,25 +228,27 @@ export default function MissesPage() {
 
   const averages: VoteAverages = state?.voteAverages ?? {};
 
-  // Grisage basé sur les tops validés côté admin (résultats réels, visibles de tous) :
-  // dès que le top 12 est saisi, seules les cartes du top 12 restent normales ;
-  // dès que le top 5 est saisi, seules les cartes du top 5 restent normales.
+  // Basé sur les tops validés côté admin (résultats réels, visibles de tous) :
+  // dès que le top 12 est saisi, seules les cartes du top 12 sont affichées ;
+  // dès que le top 5 est saisi, seules les cartes du top 5 le sont.
   const liveResults = state?.results ?? {};
   const realTop15: string[] = liveResults.top15 ?? [];
   const realTop5: string[] = liveResults.top5 ?? [];
-  const dimmed = (id: number) => {
+  const kept = (id: number) => {
     const idStr = String(id);
-    if (realTop5.length > 0) return !realTop5.includes(idStr);
-    if (realTop15.length > 0) return !realTop15.includes(idStr);
-    return false;
+    if (realTop5.length > 0) return realTop5.includes(idStr);
+    if (realTop15.length > 0) return realTop15.includes(idStr);
+    return true;
   };
 
   const norm = (v: string) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const query = norm(search.trim());
-  const filtered = (state?.candidates ?? []).filter((c) => {
-    if (!query) return true;
-    return norm(c.region).includes(query);
-  });
+  const filtered = (state?.candidates ?? [])
+    .filter((c) => kept(c.id))
+    .filter((c) => {
+      if (!query) return true;
+      return norm(c.region).includes(query);
+    });
 
   return (
     <main className="container">
@@ -301,7 +303,7 @@ export default function MissesPage() {
           const my = votes[String(c.id)] ?? { ...EMPTY_VOTE };
           const avg = averages[String(c.id)];
           return (
-            <div className={'card miss-card' + (dimmed(c.id) ? ' dimmed' : '')} key={c.id}>
+            <div className="card miss-card" key={c.id}>
               <MissPhoto region={c.region} size={96} />
               <div className="miss-card-region">{c.region}</div>
               <div className="miss-card-name">{info?.name ?? c.region}</div>
