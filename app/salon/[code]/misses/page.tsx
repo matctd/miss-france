@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api, getToken, type StateResponse } from '@/lib/client';
 import { MISSES } from '@/lib/misses';
@@ -34,6 +34,54 @@ function Stars({ value, onPick }: { value: number; onPick: (n: number) => void }
         </button>
       ))}
     </span>
+  );
+}
+
+/**
+ * Zone de commentaire à agrandissement automatique :
+ * la hauteur suit le texte (y compris au chargement d'un commentaire enregistré).
+ * Entrée = enregistrer ; Maj+Entrée = retour à la ligne.
+ */
+function CommentBox({
+  value,
+  placeholder,
+  saved,
+  onChange,
+  onSave,
+}: {
+  value: string;
+  placeholder: string;
+  saved: boolean;
+  onChange: (v: string) => void;
+  onSave: () => void;
+}) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+  return (
+    <>
+      <textarea
+        ref={ref}
+        className="comment-input"
+        placeholder={placeholder}
+        value={value}
+        maxLength={300}
+        rows={1}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onSave}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            (e.target as HTMLTextAreaElement).blur();
+          }
+        }}
+      />
+      <span className="comment-saved">{saved ? LABELS.misses.saved : ''}</span>
+    </>
   );
 }
 
@@ -206,18 +254,13 @@ export default function MissesPage() {
                   <span className="vote-saved">{savedFlash === `${c.id}:${cat}` ? '✓' : ''}</span>
                 </div>
               ))}
-              <input
-                className="comment-input"
-                placeholder={L.commentPlaceholder}
+              <CommentBox
                 value={comments[String(c.id)] ?? ''}
-                maxLength={300}
-                onChange={(e) => setComments((m) => ({ ...m, [String(c.id)]: e.target.value }))}
-                onBlur={() => saveComment(c.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                }}
+                placeholder={L.commentPlaceholder}
+                saved={savedFlash === `${c.id}:comment`}
+                onChange={(v) => setComments((m) => ({ ...m, [String(c.id)]: v }))}
+                onSave={() => saveComment(c.id)}
               />
-              <span className="comment-saved">{savedFlash === `${c.id}:comment` ? L.saved : ''}</span>
               {avg && (
                 <div className="miss-card-avg">
                   {L.averagesTitle} — {L.categories.beaute} {fmt(avg.beaute)} · {L.categories.demarche}{' '}
