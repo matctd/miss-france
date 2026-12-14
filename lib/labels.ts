@@ -81,7 +81,7 @@ export const LABELS = {
     },
   },
   misses: {
-    link: '👑 Les Miss',
+    link: 'Les Miss',
     title: '👑 Les Miss — Miss France 2027',
     backLink: '← Retour au salon',
     joinHint: 'Rejoins d’abord le salon depuis ton lien d’invitation pour pouvoir noter les miss.',

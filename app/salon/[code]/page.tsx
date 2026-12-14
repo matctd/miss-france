@@ -349,17 +349,15 @@ export default function SalonPage() {
         </a>
       </div>
 
-      <p style={{ textAlign: 'center', marginTop: 8, marginBottom: 0 }}>
-        <button
-          type="button"
-          className="small"
-          onClick={() => {
-            window.location.href = `/salon/${code}/misses`;
-          }}
-        >
-          {LABELS.misses.link}
-        </button>
-      </p>
+      <button
+        type="button"
+        style={{ marginTop: 8 }}
+        onClick={() => {
+          window.location.href = `/salon/${code}/misses`;
+        }}
+      >
+        {LABELS.misses.link}
+      </button>
 
       {showRules && <RulesOverlay onClose={() => setShowRules(false)} />}
 
