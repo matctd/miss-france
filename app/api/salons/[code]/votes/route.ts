@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db, getSalon } from '@/lib/db';
+import { FAVORITE_LIMIT } from '@/lib/misses';
 
 const CATEGORIES: Record<string, string> = { beaute: 'beaute', demarche: 'demarche', oral: 'oral' };
 
@@ -36,17 +37,35 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
   if (comment !== null && (typeof comment !== 'string' || comment.trim().length > 300)) {
     return NextResponse.json({ error: 'Commentaire invalide (300 caractères maximum)' }, { status: 400 });
   }
-  if (!hasCategory && comment === null) {
+  const favorite = body?.favorite === undefined ? null : body.favorite;
+  if (favorite !== null && typeof favorite !== 'boolean') {
+    return NextResponse.json({ error: 'Coche favorite invalide' }, { status: 400 });
+  }
+  if (favorite === true) {
+    const favRow = db
+      .prepare(
+        'SELECT COUNT(*) AS n FROM votes WHERE salon_id = ? AND ami_id = ? AND favorite = 1 AND candidate_id != ?'
+      )
+      .get(salon.id, me.id, candidateId) as { n: number };
+    if (favRow.n >= FAVORITE_LIMIT) {
+      return NextResponse.json(
+        { error: `Maximum ${FAVORITE_LIMIT} miss favorites — décoches-en une d'abord.` },
+        { status: 400 }
+      );
+    }
+  }
+  if (!hasCategory && comment === null && favorite === null) {
     return NextResponse.json({ error: 'Rien à enregistrer' }, { status: 400 });
   }
   const cleanComment = comment === null ? '' : comment.trim();
   const sets = [
     ...(hasCategory ? [`${column} = excluded.${column}`] : []),
     ...(comment !== null ? ['comment = excluded.comment'] : []),
+    ...(favorite !== null ? ['favorite = excluded.favorite'] : []),
     "updated_at = datetime('now')",
   ].join(', ');
   db.prepare(
-    `INSERT INTO votes (salon_id, ami_id, candidate_id, beaute, demarche, oral, comment) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO votes (salon_id, ami_id, candidate_id, beaute, demarche, oral, comment, favorite) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(salon_id, ami_id, candidate_id) DO UPDATE SET ${sets}`
   ).run(
     salon.id,
@@ -55,7 +74,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
     hasCategory && category === 'beaute' ? value : 0,
     hasCategory && category === 'demarche' ? value : 0,
     hasCategory && category === 'oral' ? value : 0,
-    cleanComment
+    cleanComment,
+    favorite === true ? 1 : 0
   );
   return NextResponse.json({ ok: true });
 }

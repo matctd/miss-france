@@ -1,4 +1,5 @@
 import { RULES } from './rules';
+import { FAVORITE_LIMIT } from './misses';
 
 const SIZE_1 = RULES.top15.size;
 const TOP15_NAME = `Top ${SIZE_1}`;
@@ -90,6 +91,10 @@ export const LABELS = {
     commentPlaceholder: 'Un petit commentaire…',
     saved: '✓ enregistré',
     averagesHint: 'Vote de 1 à 5 étoiles dans chaque catégorie — enregistré dès le clic. Les moyennes des amis seront révélées à la fin de la soirée.',
+    favoritesHint: `Coche jusqu'à ${FAVORITE_LIMIT} miss favorites — elles seront marquées d'une ⭐ sur ton écran de pronostics.`,
+    favoriteToggle: 'Favorite',
+    favoritesCount: (n: number) => `${n}/${FAVORITE_LIMIT} favorite${n > 1 ? 's' : ''}`,
+    favoritesLimit: `Maximum ${FAVORITE_LIMIT} miss favorites — décoches-en une d'abord.`,
     averagesTitle: 'Moyennes des amis',
     votesCount: (n: number) => `${n} vote${n > 1 ? 's' : ''}`,
   },

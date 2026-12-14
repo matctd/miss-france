@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api, getToken, type StateResponse } from '@/lib/client';
-import { MISSES } from '@/lib/misses';
+import { FAVORITE_LIMIT, MISSES } from '@/lib/misses';
 import { LABELS } from '@/lib/labels';
 import { MissPhoto } from '@/app/_components/MissPhoto';
 import { Footer } from '@/app/_components/Footer';
@@ -13,7 +13,7 @@ type Category = (typeof CATEGORIES)[number];
 type MyVotes = NonNullable<StateResponse['myVotes']>;
 type VoteAverages = NonNullable<StateResponse['voteAverages']>;
 
-const EMPTY_VOTE = { beaute: 0, demarche: 0, oral: 0, comment: '' };
+const EMPTY_VOTE = { beaute: 0, demarche: 0, oral: 0, comment: '', favorite: 0 };
 
 function fmt(n: number): string {
   return n.toFixed(1).replace('.', ',');
@@ -142,6 +142,33 @@ export default function MissesPage() {
     }
   }
 
+  function favCount(): number {
+    return Object.values(votes).filter((v) => v.favorite === 1).length;
+  }
+
+  async function toggleFavorite(candidateId: number) {
+    const t = getToken(code);
+    if (!t) return;
+    const key = String(candidateId);
+    const next = votes[key]?.favorite !== 1;
+    if (next && favCount() >= FAVORITE_LIMIT) {
+      setError(LABELS.misses.favoritesLimit);
+      return;
+    }
+    setError('');
+    const snapshot = votes;
+    setVotes((v) => ({
+      ...v,
+      [key]: { ...(v[key] ?? { ...EMPTY_VOTE }), favorite: next ? 1 : 0 },
+    }));
+    try {
+      await api(`/api/salons/${code}/votes`, { token: t, candidateId, favorite: next });
+    } catch (e) {
+      setError((e as Error).message);
+      setVotes(snapshot);
+    }
+  }
+
   async function saveComment(candidateId: number) {
     const t = getToken(code);
     if (!t) return;
@@ -201,6 +228,10 @@ export default function MissesPage() {
       <div className="card">
         <h2>{L.title}</h2>
         <p className="hint">{L.averagesHint}</p>
+        <p className="hint" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <span>{L.favoritesHint}</span>
+          <strong style={{ color: 'var(--gold)', whiteSpace: 'nowrap' }}>{L.favoritesCount(favCount())}</strong>
+        </p>
         <p style={{ textAlign: 'center', marginTop: 8 }}>
           <a className="link" href={`/salon/${code}`}>
             {L.backLink}
@@ -247,6 +278,13 @@ export default function MissesPage() {
               <div className="miss-card-region">{c.region}</div>
               <div className="miss-card-name">{info?.name ?? c.region}</div>
               <div className="miss-card-meta">{info ? `${info.age} ans · ${info.height}` : ''}</div>
+              <button
+                type="button"
+                className={'fav-toggle' + ((votes[String(c.id)]?.favorite === 1) ? ' on' : '')}
+                onClick={() => toggleFavorite(c.id)}
+              >
+                {votes[String(c.id)]?.favorite === 1 ? '★' : '☆'} {L.favoriteToggle}
+              </button>
               {CATEGORIES.map((cat) => (
                 <div className="vote-row" key={cat}>
                   <span className="vote-cat">{L.categories[cat]}</span>

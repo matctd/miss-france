@@ -3,6 +3,8 @@
 // région, nom complet, âge au moment des élections régionales, taille.
 // Les clés correspondent exactement aux régions de DEFAULT_CANDIDATES (lib/candidates.ts).
 
+export const FAVORITE_LIMIT = 3;
+
 export type MissInfo = {
   name: string;
   age: number;

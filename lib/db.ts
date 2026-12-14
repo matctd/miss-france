@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS votes (
   demarche INTEGER NOT NULL DEFAULT 0,
   oral INTEGER NOT NULL DEFAULT 0,
   comment TEXT NOT NULL DEFAULT '',
+  favorite INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (salon_id, ami_id, candidate_id)
 );
@@ -65,6 +66,9 @@ CREATE TABLE IF NOT EXISTS votes (
 const voteColumns = db.prepare('PRAGMA table_info(votes)').all() as { name: string }[];
 if (!voteColumns.some((c) => c.name === 'comment')) {
   db.prepare("ALTER TABLE votes ADD COLUMN comment TEXT NOT NULL DEFAULT ''").run();
+}
+if (!voteColumns.some((c) => c.name === 'favorite')) {
+  db.prepare('ALTER TABLE votes ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0').run();
 }
 
 export type SalonRow = {
