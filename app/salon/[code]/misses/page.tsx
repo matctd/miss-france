@@ -48,12 +48,14 @@ function CommentBox({
   saved,
   onChange,
   onSave,
+  onEdit,
 }: {
   value: string;
   placeholder: string;
   saved: boolean;
   onChange: (v: string) => void;
   onSave: () => void;
+  onEdit: () => void;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
   useEffect(() => {
@@ -71,7 +73,10 @@ function CommentBox({
         value={value}
         maxLength={300}
         rows={1}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onEdit();
+          onChange(e.target.value);
+        }}
         onBlur={onSave}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
@@ -97,6 +102,7 @@ export default function MissesPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [comments, setComments] = useState<Record<string, string>>({});
+  const dirtyComments = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setTok(getToken(code));
@@ -110,11 +116,17 @@ export default function MissesPage() {
       const s = await api<StateResponse>(`/api/salons/${code}/state?token=${t}`);
       setState(s);
       setVotes(s.myVotes ?? {});
-      setComments(
-        Object.fromEntries(
-          Object.entries(s.myVotes ?? {}).map(([k, v]) => [k, v.comment ?? ''])
-        )
+      const serverComments = Object.fromEntries(
+        Object.entries(s.myVotes ?? {}).map(([k, v]) => [k, v.comment ?? ''])
       );
+      setComments((prev) => {
+        const next = { ...serverComments };
+        // Ne pas écraser un commentaire en cours de frappe (pas encore enregistré).
+        for (const k of dirtyComments.current) {
+          if (prev[k] !== undefined) next[k] = prev[k];
+        }
+        return next;
+      });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -123,6 +135,8 @@ export default function MissesPage() {
   useEffect(() => {
     if (!checkedToken) return;
     refresh();
+    const id = setInterval(refresh, 4000);
+    return () => clearInterval(id);
   }, [checkedToken, refresh]);
 
   async function vote(candidateId: number, category: Category, value: number) {
@@ -177,6 +191,7 @@ export default function MissesPage() {
     setSavedFlash(`${key}:comment`);
     try {
       await api(`/api/salons/${code}/votes`, { token: t, candidateId, comment });
+      dirtyComments.current.delete(key);
       setTimeout(() => setSavedFlash((cur) => (cur === `${key}:comment` ? '' : cur)), 1500);
     } catch (e) {
       setError((e as Error).message);
@@ -212,6 +227,12 @@ export default function MissesPage() {
   }
 
   const averages: VoteAverages = state?.voteAverages ?? {};
+
+  // Pendant le top 12 / top 5, les miss non retenues dans mes pronostics sont grisées.
+  const liveStage = state?.stage ?? '';
+  const liveKey = liveStage.startsWith('top15') ? 'top15' : liveStage.startsWith('top5') ? 'top5' : '';
+  const livePicks: string[] = liveKey ? ((state?.me?.picks as Record<string, string[]> | undefined)?.[liveKey] ?? []) : [];
+  const dimmed = (id: number) => livePicks.length > 0 && !livePicks.includes(String(id));
 
   const norm = (v: string) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const query = norm(search.trim());
@@ -273,7 +294,7 @@ export default function MissesPage() {
           const my = votes[String(c.id)] ?? { ...EMPTY_VOTE };
           const avg = averages[String(c.id)];
           return (
-            <div className="card miss-card" key={c.id}>
+            <div className={'card miss-card' + (dimmed(c.id) ? ' dimmed' : '')} key={c.id}>
               <MissPhoto region={c.region} size={96} />
               <div className="miss-card-region">{c.region}</div>
               <div className="miss-card-name">{info?.name ?? c.region}</div>
@@ -298,6 +319,7 @@ export default function MissesPage() {
                 saved={savedFlash === `${c.id}:comment`}
                 onChange={(v) => setComments((m) => ({ ...m, [String(c.id)]: v }))}
                 onSave={() => saveComment(c.id)}
+                onEdit={() => dirtyComments.current.add(String(c.id))}
               />
               {avg && (
                 <div className="miss-card-avg">
