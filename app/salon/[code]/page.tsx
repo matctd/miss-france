@@ -357,7 +357,7 @@ export default function SalonPage() {
 
       <button
         type="button"
-        style={{ marginTop: 8 }}
+        style={{ marginTop: 8, marginBottom: 16 }}
         onClick={() => {
           window.location.href = `/salon/${code}/misses`;
         }}
