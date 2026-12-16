@@ -12,7 +12,9 @@ const PTS_45 = String(RULES.order.thirdOrFourthDauphine).replace('.', ',');
 export const LABELS = {
   footer: {
     privateUse: 'Usage privé.',
-    photoCredit: 'Portraits : B. Decoin / Sipa / TF1',
+    photoCredit: 'Portraits : B. Decoin / Sipa / TF1 — tous droits réservés',
+    legal:
+      'Site privé sans aucun lien avec la société Miss France / TF1 · Données : pseudos, pronostics et votes entre amis, jamais partagés · Aucun argent en jeu.',
   },
   app: {
     title: '👑 MISS PRONOS 👑',

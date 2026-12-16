@@ -59,6 +59,10 @@ node tests/e2e.mjs  # simulation complète d'une soirée (serveur requis sur :31
 6. L'admin saisit le top 5 réel (l'ordre n'importe pas à cette étape), ouvre la fenêtre classement
 7. Pendant le couronnement, l'admin attribue une place à chaque finaliste dans la console : **chaque position choisie est enregistrée automatiquement** et le **classement des amis se met à jour en direct** au fur et à mesure (la console affiche aussi qui n'a pas encore validé ses pronostics à chaque étape). Puis verrouillage et fin de soirée → classement final (gagnante, 1re dauphine, 2e dauphine, puis 3ᵉ et 4ᵉ dauphine — l'ordre officiel des deux dernières n'étant pas annoncé, il est à l'appréciation de l'admin et le score des places 4-5 reste indulgent), puis verrouille et termine la soirée → classement final + stats
 
+## Mentions légales (pied de page)
+
+L'app étant un usage strictement privé, une simple ligne de pied de page suffit : caractère privé, crédit photos (B. Decoin / Sipa / TF1, tous droits réservés), absence de lien avec la société Miss France / TF1, nature des données conservées (pseudos, pronostics, votes entre amis, jamais partagés) et absence d'enjeu financier.
+
 ## Déployer
 
 L'app nécessite un système de fichiers persistant pour la base SQLite (un petit VPS, Railway, Render ou Fly.io conviennent ; le stockage serverless type Vercel ne conserve pas `data/`). Sur Render par exemple :
